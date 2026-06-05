@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Imposter: Enhanced Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@700&display=swap"
+        rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -ms-overflow-style: none;
+            /* IE and Edge */
+            scrollbar-width: none;
+            /* Firefox */
+            background-color: #f8fafc;
+            background-image: radial-gradient(at 0% 0%, hsla(228, 100%, 94%, 1) 0, transparent 50%), radial-gradient(at 100% 100%, hsla(348, 100%, 94%, 1) 0, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        body::-webkit-scrollbar {
+            display: none;
+            /* Chrome, Safari and Opera */
+        }
+
+        .timer-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Smooth, balanced transitions */
+        .view-transition-enter {
+            opacity: 0;
+            transform: scale(0.97) translateY(10px);
+        }
+
+        .view-transition-active {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            transition: opacity 400ms cubic-bezier(0.16, 1, 0.3, 1), transform 400ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Pulse animation for timer */
+        @keyframes pulse-red {
+
+            0%,
+            100% {
+                color: #e11d48;
+                transform: scale(1);
+            }
+
+            50% {
+                color: #be123c;
+                transform: scale(1.05);
+            }
+        }
+
+        .timer-urgent {
+            animation: pulse-red 1s infinite ease-in-out;
+        }
+
+        /* Subtle glowing pulse for the Imposter's Clue Box */
+        @keyframes pulse-slow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.4);
+                transform: scale(1);
+            }
+
+            50% {
+                box-shadow: 0 0 15px 5px rgba(225, 29, 72, 0.1);
+                transform: scale(1.02);
+            }
+        }
+
+        .animate-pulse-slow {
+            animation: pulse-slow 2.5s infinite ease-in-out;
+        }
+
+        /* Prevent text selection and context menus during press and hold */
+        .no-select {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        /* Mobile-specific enhancements */
+        button,
+        input {
+            touch-action: manipulation;
+            /* Prevents double-tap zoom delay */
+            -webkit-tap-highlight-color: transparent;
+            /* Removes native mobile tap highlight */
+        }
+    </style>
+</head>
+
+<body class="text-slate-800 antialiased min-h-[100dvh] flex flex-col selection:bg-indigo-200 selection:text-indigo-900">
+
+    <main id="app" class="flex-grow flex flex-col max-w-md w-full mx-auto p-4 sm:p-6 relative">
+
+        <!-- HEADER -->
+        <header class="text-center py-6 sm:py-8 mb-4">
+            <div class="inline-flex items-center justify-center space-x-2 mb-2">
+                <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                        d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4">
+                    </path>
+                </svg>
+                <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">
+                    Imposter
+                </h1>
+            </div>
+            <p class="text-sm text-slate-500 font-medium" id="headerSubtitle">Enhanced Edition</p>
+        </header>
+
+        <!-- VIEW: LOBBY -->
+        <div id="view-lobby" class="flex flex-col flex-grow view-transition-active">
+            <div
+                class="bg-white/80 backdrop-blur-md rounded-3xl p-6 shadow-xl shadow-slate-200/50 border border-slate-100 flex-grow">
+                <h2 class="text-lg font-bold text-slate-800 mb-5">Assemble Players</h2>
+
+                <form id="addPlayerForm" class="flex gap-3 mb-6">
+                    <input type="text" id="playerNameInput" placeholder="Enter player name..."
+                        class="flex-grow bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all placeholder:text-slate-400 font-medium"
+                        autocomplete="off">
+                    <button type="submit"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl text-sm font-bold transition-all shadow-md shadow-indigo-600/20 active:scale-95">
+                        Add
+                    </button>
+                </form>
+
+                <div>
+                    <div class="flex justify-between items-center mb-3">
+                        <span
+                            class="text-xs font-bold text-indigo-600 uppercase tracking-wider bg-indigo-50 px-3 py-1 rounded-full"
+                            id="playerCount">0 Players</span>
+                        <span class="text-xs font-semibold text-slate-400 flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Min. 3 required
+                        </span>
+                    </div>
+                    <ul id="playerList" class="space-y-2.5 max-h-[40vh] overflow-y-auto pr-2 pb-2"
+                        style="-webkit-overflow-scrolling: touch;">
+                        <!-- Player items generated here -->
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-6 pt-2">
+                <button id="btnStartGame" disabled
+                    class="w-full bg-slate-200 text-slate-400 py-4 rounded-2xl font-bold text-base transition-all disabled:opacity-70 disabled:cursor-not-allowed">
+                    Start Game
+                </button>
+            </div>
+        </div>
+
+        <!-- VIEW: PASS DEVICE -->
+        <div id="view-pass" class="flex flex-col flex-grow items-center justify-center text-center hidden">
+            <div
+                class="bg-white/90 backdrop-blur-md p-8 rounded-3xl shadow-2xl shadow-indigo-100 border border-slate-100 w-full relative overflow-hidden">
+                <div class="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 rounded-full bg-indigo-50 blur-2xl"></div>
+
+                <div
+                    class="w-14 h-14 bg-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-5 relative z-10 transform rotate-3">
+                    <svg class="w-7 h-7 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                    </svg>
+                </div>
+                <p class="text-indigo-600 mb-2 text-xs font-bold uppercase tracking-widest relative z-10">Hand device to
+                </p>
+                <h2 id="passPlayerName"
+                    class="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-8 relative z-10 tracking-tight">Player
+                </h2>
+                <p class="text-sm text-slate-500 mb-8 font-medium relative z-10">Ensure your screen is hidden from
+                    others.</p>
+                <button id="btnRevealRole"
+                    class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-2xl font-bold text-lg transition-all shadow-lg shadow-indigo-600/30 active:scale-95 relative z-10">
+                    Reveal Role
+                </button>
+            </div>
+        </div>
+
+        <!-- VIEW: REVEAL ROLE -->
+        <div id="view-reveal" class="flex flex-col flex-grow items-center justify-center text-center hidden no-select">
+            <div id="roleContainer"
+                class="bg-white/90 backdrop-blur-md p-8 rounded-3xl shadow-2xl border border-slate-100 w-full relative">
+                <p class="text-slate-400 mb-2 text-xs font-bold uppercase tracking-widest">Viewing as</p>
+                <p class="text-xl font-bold text-slate-900 pb-4" id="revealPlayerName">Player</p>
+
+                <div id="roleCover" oncontextmenu="return false;"
+                    class="py-12 bg-slate-50 border border-slate-200 rounded-2xl mb-6 cursor-pointer flex flex-col items-center justify-center transition-all active:scale-95 active:bg-slate-100 touch-none">
+                    <svg class="w-10 h-10 text-slate-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z">
+                        </path>
+                    </svg>
+                    <p class="font-bold text-slate-600">Press and Hold to Reveal</p>
+                    <p class="text-xs text-slate-400 mt-2 font-medium">Release to hide role immediately</p>
+                </div>
+
+                <div id="roleContent" class="py-6 border-t border-b border-slate-100 mb-6 hidden">
+                    <!-- Dynamic role content -->
+                </div>
+
+                <button id="btnHideRole"
+                    class="w-full bg-slate-900 hover:bg-slate-800 text-white py-4 rounded-2xl font-bold text-lg transition-all shadow-lg shadow-slate-900/20 active:scale-95">
+                    Done & Continue
+                </button>
+            </div>
+        </div>
+
+        <!-- VIEW: PLAYING (DISCUSSION PHASE) -->
+        <div id="view-playing" class="flex flex-col flex-grow items-center justify-center text-center hidden">
+            <div
+                class="bg-white/90 backdrop-blur-md p-8 rounded-3xl shadow-2xl shadow-indigo-100 border border-slate-100 w-full relative">
+
+                <!-- Random Starting Player Indicator -->
+                <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl mb-8 transform -rotate-1">
+                    <p
+                        class="text-xs font-bold text-indigo-500 uppercase tracking-widest mb-1 flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z">
+                            </path>
+                        </svg>
+                        Starts First
+                    </p>
+                    <p id="startingPlayerName" class="text-xl font-extrabold text-indigo-700">Player Name</p>
+                </div>
+
+                <h2 class="text-lg font-bold text-slate-800 mb-2">Discussion Phase</h2>
+                <p class="text-slate-500 text-sm mb-6 leading-relaxed font-medium">Each player gives <strong
+                        class="text-slate-800">one hint</strong>. Imposter must blend in.</p>
+
+                <!-- Enhanced 3-Minute Timer -->
+                <div class="mb-8">
+                    <div
+                        class="inline-flex items-center justify-center w-full bg-slate-50 border-2 border-slate-100 rounded-3xl py-6 shadow-inner">
+                        <span id="timerDisplay"
+                            class="timer-font text-5xl sm:text-6xl tracking-tighter text-slate-800">3:00</span>
+                    </div>
+                </div>
+
+                <button id="btnVote"
+                    class="w-full bg-rose-500 hover:bg-rose-600 text-white py-4 rounded-2xl font-bold text-lg transition-all shadow-lg shadow-rose-500/30 active:scale-95">
+                    End Round & Vote
+                </button>
+            </div>
+        </div>
+
+        <!-- VIEW: END (REVEAL IMPOSTER) -->
+        <div id="view-end" class="flex flex-col flex-grow items-center justify-center text-center hidden">
+            <div
+                class="bg-white/90 backdrop-blur-md p-8 rounded-3xl shadow-2xl shadow-rose-100 border border-slate-100 w-full relative overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-b from-rose-50/50 to-transparent pointer-events-none"></div>
+
+                <p class="text-slate-400 mb-1 text-xs font-bold uppercase tracking-widest relative z-10">Results</p>
+                <h2 class="text-sm font-bold text-slate-700 mb-2 mt-4 relative z-10">The Imposter was</h2>
+                <h1 id="endImposterName"
+                    class="text-3xl sm:text-4xl font-extrabold text-rose-600 mb-6 relative z-10 tracking-tight">Player
+                    Name</h1>
+
+                <div class="bg-slate-50 p-5 rounded-2xl mb-8 border border-slate-200 relative z-10">
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">The Secret Word Was</p>
+                    <p id="endSecretWord" class="text-2xl font-extrabold text-slate-900">Word</p>
+                </div>
+
+                <div class="flex flex-col gap-3 relative z-10">
+                    <button id="btnPlayAgain"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-2xl font-bold text-lg transition-all shadow-lg shadow-indigo-600/30 active:scale-95">
+                        Start Next Round
+                    </button>
+                    <button id="btnBackToLobby"
+                        class="w-full bg-white border-2 border-slate-200 hover:bg-slate-50 text-slate-700 py-3.5 rounded-2xl font-bold transition-all active:scale-95">
+                        Modify Players
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- 1. GAME DATA (FLAT MALAYALAM DICTIONARY) ---
+        // Massive pool of words. Each exact word is mapped to a generic 'clue'
+        // that is given ONLY to the Imposter so they have a slight hint to blend in.
+        const flatWordDatabase = [
+            { word: "കാർ (Car)", clue: "വാഹനം (Vehicle)" }, { word: "ബസ് (Bus)", clue: "വാഹനം (Vehicle)" }, { word: "ലോറി (Lorry)", clue: "വാഹനം (Vehicle)" }, { word: "ട്രെയിൻ (Train)", clue: "വാഹനം (Vehicle)" }, { word: "വിമാനം (Airplane)", clue: "വാഹനം (Vehicle)" }, { word: "കപ്പൽ (Ship)", clue: "വാഹനം (Vehicle)" }, { word: "സൈക്കിൾ (Bicycle)", clue: "വാഹനം (Vehicle)" }, { word: "ബൈക്ക് (Bike)", clue: "വാഹനം (Vehicle)" }, { word: "ഓട്ടോറിക്ഷ (Autorickshaw)", clue: "വാഹനം (Vehicle)" }, { word: "ട്രാക്ടർ (Tractor)", clue: "വാഹനം (Vehicle)" },
+            { word: "സിംഹം (Lion)", clue: "മൃഗം (Animal)" }, { word: "കടുവ (Tiger)", clue: "മൃഗം (Animal)" }, { word: "ആന (Elephant)", clue: "മൃഗം (Animal)" }, { word: "കുതിര (Horse)", clue: "മൃഗം (Animal)" }, { word: "പട്ടി (Dog)", clue: "മൃഗം (Animal)" }, { word: "പൂച്ച (Cat)", clue: "മൃഗം (Animal)" }, { word: "പശു (Cow)", clue: "മൃഗം (Animal)" }, { word: "ആട് (Goat)", clue: "മൃഗം (Animal)" }, { word: "കരടി (Bear)", clue: "മൃഗം (Animal)" }, { word: "കുരങ്ങ് (Monkey)", clue: "മൃഗം (Animal)" }, { word: "മാൻ (Deer)", clue: "മൃഗം (Animal)" }, { word: "മുയൽ (Rabbit)", clue: "മൃഗം (Animal)" },
+            { word: "മാമ്പഴം (Mango)", clue: "പഴം (Fruit)" }, { word: "വാഴപ്പഴം (Banana)", clue: "പഴം (Fruit)" }, { word: "ചക്ക (Jackfruit)", clue: "പഴം (Fruit)" }, { word: "ആപ്പിൾ (Apple)", clue: "പഴം (Fruit)" }, { word: "മുന്തിരി (Grape)", clue: "പഴം (Fruit)" }, { word: "ഓറഞ്ച് (Orange)", clue: "പഴം (Fruit)" }, { word: "പപ്പായ (Papaya)", clue: "പഴം (Fruit)" }, { word: "തണ്ണിമത്തൻ (Watermelon)", clue: "പഴം (Fruit)" }, { word: "പേരക്ക (Guava)", clue: "പഴം (Fruit)" }, { word: "കൈതച്ചക്ക (Pineapple)", clue: "പഴം (Fruit)" },
+            { word: "ഡോക്ടർ (Doctor)", clue: "ജോലി (Profession)" }, { word: "അധ്യാപകൻ (Teacher)", clue: "ജോലി (Profession)" }, { word: "പോലീസ് (Police)", clue: "ജോലി (Profession)" }, { word: "വക്കീൽ (Lawyer)", clue: "ജോലി (Profession)" }, { word: "കൃഷിക്കാരൻ (Farmer)", clue: "ജോലി (Profession)" }, { word: "ഡ്രൈവർ (Driver)", clue: "ജോലി (Profession)" }, { word: "നഴ്സ് (Nurse)", clue: "ജോലി (Profession)" }, { word: "എഞ്ചിനീയർ (Engineer)", clue: "ജോലി (Profession)" }, { word: "ശാസ്ത്രജ്ഞൻ (Scientist)", clue: "ജോലി (Profession)" }, { word: "കച്ചവടക്കാരൻ (Merchant)", clue: "ജോലി (Profession)" },
+            { word: "കട്ടിൽ (Bed)", clue: "വീട്ടുസാധനം (Household Item)" }, { word: "കസേര (Chair)", clue: "വീട്ടുസാധനം (Household Item)" }, { word: "മേശ (Table)", clue: "വീട്ടുസാധനം (Household Item)" }, { word: "അലമാര (Cupboard)", clue: "വീട്ടുസാധനം (Household Item)" }, { word: "കണ്ണാടി (Mirror)", clue: "വീട്ടുസാധനം (Household Item)" }, { word: "ഫാൻ (Fan)", clue: "വീട്ടുസാധനം (Household Item)" }, { word: "ടിവി (TV)", clue: "വീട്ടുസാധനം (Household Item)" }, { word: "ഫ്രിഡ്ജ് (Fridge)", clue: "വീട്ടുസാധനം (Household Item)" }, { word: "വാതിൽ (Door)", clue: "വീട്ടുസാധനം (Household Item)" }, { word: "ജനൽ (Window)", clue: "വീട്ടുസാധനം (Household Item)" }, { word: "പാത്രം (Utensil)", clue: "വീട്ടുസാധനം (Household Item)" },
+            { word: "ചോറ് (Rice)", clue: "ഭക്ഷണം (Food)" }, { word: "ബിരിയാണി (Biryani)", clue: "ഭക്ഷണം (Food)" }, { word: "ദോശ (Dosa)", clue: "ഭക്ഷണം (Food)" }, { word: "ഇഡ്ഡലി (Idli)", clue: "ഭക്ഷണം (Food)" }, { word: "പുട്ട് (Puttu)", clue: "ഭക്ഷണം (Food)" }, { word: "അപ്പം (Appam)", clue: "ഭക്ഷണം (Food)" }, { word: "കരിമീൻ (Pearl spot fish)", clue: "ഭക്ഷണം (Food)" }, { word: "പൊറോട്ട (Porotta)", clue: "ഭക്ഷണം (Food)" }, { word: "സാമ്പാർ (Sambar)", clue: "ഭക്ഷണം (Food)" }, { word: "പായസം (Payasam)", clue: "ഭക്ഷണം (Food)" },
+            { word: "അച്ഛൻ (Father)", clue: "ബന്ധു (Relative)" }, { word: "അമ്മ (Mother)", clue: "ബന്ധു (Relative)" }, { word: "സഹോദരൻ (Brother)", clue: "ബന്ധു (Relative)" }, { word: "സഹോദരി (Sister)", clue: "ബന്ധു (Relative)" }, { word: "മുത്തച്ഛൻ (Grandfather)", clue: "ബന്ധു (Relative)" }, { word: "മുത്തശ്ശി (Grandmother)", clue: "ബന്ധു (Relative)" }, { word: "അമ്മാവൻ (Uncle)", clue: "ബന്ധു (Relative)" }, { word: "അമ്മായി (Aunt)", clue: "ബന്ധു (Relative)" }, { word: "മകൻ (Son)", clue: "ബന്ധു (Relative)" }, { word: "മകൾ (Daughter)", clue: "ബന്ധു (Relative)" },
+            { word: "മഴ (Rain)", clue: "പ്രകൃതി (Nature)" }, { word: "കാറ്റ് (Wind)", clue: "പ്രകൃതി (Nature)" }, { word: "സൂര്യൻ (Sun)", clue: "പ്രകൃതി (Nature)" }, { word: "ചന്ദ്രൻ (Moon)", clue: "പ്രകൃതി (Nature)" }, { word: "നക്ഷത്രം (Star)", clue: "പ്രകൃതി (Nature)" }, { word: "മല (Mountain)", clue: "പ്രകൃതി (Nature)" }, { word: "പുഴ (River)", clue: "പ്രകൃതി (Nature)" }, { word: "കടൽ (Sea)", clue: "പ്രകൃതി (Nature)" }, { word: "കാട് (Forest)", clue: "പ്രകൃതി (Nature)" }, { word: "മേഘം (Cloud)", clue: "പ്രകൃതി (Nature)" },
+            { word: "ഷർട്ട് (Shirt)", clue: "വസ്ത്രം (Clothing)" }, { word: "പാന്റ്സ് (Pants)", clue: "വസ്ത്രം (Clothing)" }, { word: "സാരി (Saree)", clue: "വസ്ത്രം (Clothing)" }, { word: "മുണ്ട് (Mundu)", clue: "വസ്ത്രം (Clothing)" }, { word: "ചുരിദാർ (Churidar)", clue: "വസ്ത്രം (Clothing)" }, { word: "പാവാട (Skirt)", clue: "വസ്ത്രം (Clothing)" }, { word: "തൊപ്പി (Hat)", clue: "വസ്ത്രം (Clothing)" }, { word: "കോട്ട് (Coat)", clue: "വസ്ത്രം (Clothing)" }, { word: "ഷാൾ (Shawl)", clue: "വസ്ത്രം (Clothing)" },
+            { word: "കണ്ണ് (Eye)", clue: "ശരീരഭാഗം (Body Part)" }, { word: "മൂക്ക് (Nose)", clue: "ശരീരഭാഗം (Body Part)" }, { word: "ചെവി (Ear)", clue: "ശരീരഭാഗം (Body Part)" }, { word: "വായ (Mouth)", clue: "ശരീരഭാഗം (Body Part)" }, { word: "കൈ (Hand)", clue: "ശരീരഭാഗം (Body Part)" }, { word: "കാൽ (Leg)", clue: "ശരീരഭാഗം (Body Part)" }, { word: "തല (Head)", clue: "ശരീരഭാഗം (Body Part)" }, { word: "മുടി (Hair)", clue: "ശരീരഭാഗം (Body Part)" }, { word: "വിരൽ (Finger)", clue: "ശരീരഭാഗം (Body Part)" }, { word: "പല്ല് (Tooth)", clue: "ശരീരഭാഗം (Body Part)" },
+            { word: "വാൾ (Sword)", clue: "ആയുധം (Weapon)" }, { word: "തോക്ക് (Gun)", clue: "ആയുധം (Weapon)" }, { word: "കത്തി (Knife)", clue: "ആയുധം (Weapon)" }, { word: "അമ്പും വില്ലും (Bow & Arrow)", clue: "ആയുധം (Weapon)" }, { word: "കുന്തം (Spear)", clue: "ആയുധം (Weapon)" }, { word: "ബോംബ് (Bomb)", clue: "ആയുധം (Weapon)" }, { word: "പരിച (Shield)", clue: "ആയുധം (Weapon)" }, { word: "കോടാലി (Axe)", clue: "ആയുധം (Weapon)" },
+            { word: "കുരുമുളക് (Pepper)", clue: "സുഗന്ധവ്യഞ്ജനം (Spice)" }, { word: "ഏലക്ക (Cardamom)", clue: "സുഗന്ധവ്യഞ്ജനം (Spice)" }, { word: "ഗ്രാമ്പൂ (Clove)", clue: "സുഗന്ധവ്യഞ്ജനം (Spice)" }, { word: "കറുവാപ്പട്ട (Cinnamon)", clue: "സുഗന്ധവ്യഞ്ജനം (Spice)" }, { word: "ജീരകം (Cumin)", clue: "സുഗന്ധവ്യഞ്ജനം (Spice)" }, { word: "മല്ലി (Coriander)", clue: "സുഗന്ധവ്യഞ്ജനം (Spice)" }, { word: "മഞ്ഞൾ (Turmeric)", clue: "സുഗന്ധവ്യഞ്ജനം (Spice)" }, { word: "ഇഞ്ചി (Ginger)", clue: "സുഗന്ധവ്യഞ്ജനം (Spice)" }, { word: "വെളുത്തുള്ളി (Garlic)", clue: "സുഗന്ധവ്യഞ്ജനം (Spice)" }
+        ];
+
+        // --- 2. STATE MANAGEMENT ---
+        let players = [];
+        let currentView = 'lobby';
+        let currentPlayerIndex = 0;
+        let currentWordObj = null;
+        let imposterIndex = -1;
+        let usedWords = [];
+
+        // Timer State
+        let timerInterval;
+        const ROUND_TIME_SECONDS = 180; // 3 minutes
+        let timeRemaining = ROUND_TIME_SECONDS;
+
+        // --- 3. DOM BINDING ---
+        const views = {
+            lobby: document.getElementById('view-lobby'),
+            pass: document.getElementById('view-pass'),
+            reveal: document.getElementById('view-reveal'),
+            playing: document.getElementById('view-playing'),
+            end: document.getElementById('view-end')
+        };
+
+        const form = document.getElementById('addPlayerForm');
+        const input = document.getElementById('playerNameInput');
+        const playerList = document.getElementById('playerList');
+        const playerCount = document.getElementById('playerCount');
+        const btnStart = document.getElementById('btnStartGame');
+
+        const passPlayerName = document.getElementById('passPlayerName');
+        const btnRevealRole = document.getElementById('btnRevealRole');
+        const revealPlayerName = document.getElementById('revealPlayerName');
+        const roleCover = document.getElementById('roleCover');
+        const roleContent = document.getElementById('roleContent');
+        const btnHideRole = document.getElementById('btnHideRole');
+
+        const startingPlayerName = document.getElementById('startingPlayerName');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const btnVote = document.getElementById('btnVote');
+
+        const endImposterName = document.getElementById('endImposterName');
+        const endSecretWord = document.getElementById('endSecretWord');
+        const btnPlayAgain = document.getElementById('btnPlayAgain');
+        const btnBackToLobby = document.getElementById('btnBackToLobby');
+
+        // --- 4. VIEW CONTROLLER ---
+        function setView(viewName) {
+            Object.values(views).forEach(el => {
+                el.classList.remove('view-transition-active');
+                el.classList.add('hidden');
+            });
+
+            views[viewName].classList.remove('hidden');
+            void views[viewName].offsetWidth; // Trigger reflow
+            views[viewName].classList.add('view-transition-active');
+
+            currentView = viewName;
+
+            const subtitle = document.getElementById('headerSubtitle');
+            if (viewName === 'lobby') subtitle.innerText = "System Configuration";
+            else if (viewName === 'pass' || viewName === 'reveal') subtitle.innerText = "Secure Role Assignment";
+            else if (viewName === 'playing') subtitle.innerText = "Active Round";
+            else if (viewName === 'end') subtitle.innerText = "Round Concluded";
+        }
+
+        // --- 5. LOBBY LOGIC ---
+        function renderLobby() {
+            playerList.innerHTML = '';
+            players.forEach((player, index) => {
+                const li = document.createElement('li');
+                li.className = "flex justify-between items-center bg-white p-3 rounded-xl border border-slate-100 shadow-sm transition-all hover:border-indigo-100";
+                li.innerHTML = `
+                    <span class="font-bold text-slate-700 text-sm flex items-center gap-3">
+                        <span class="bg-indigo-50 text-indigo-600 text-xs font-black px-2 py-1 rounded-lg w-7 text-center">${index + 1}</span>
+                        ${player}
+                    </span>
+                    <button onclick="removePlayer(${index})" class="text-slate-400 hover:text-rose-500 p-1.5 rounded-lg hover:bg-rose-50 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                `;
+                playerList.appendChild(li);
+            });
+
+            playerCount.innerText = `${players.length} Player${players.length !== 1 ? 's' : ''}`;
+
+            if (players.length >= 3) {
+                btnStart.disabled = false;
+                btnStart.className = "w-full bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-2xl font-bold text-lg transition-all shadow-lg shadow-indigo-600/30 active:scale-95";
+            } else {
+                btnStart.disabled = true;
+                btnStart.className = "w-full bg-slate-200 text-slate-400 py-4 rounded-2xl font-bold text-lg transition-all disabled:opacity-70 disabled:cursor-not-allowed";
+            }
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = input.value.trim();
+            if (name && !players.includes(name)) {
+                players.push(name);
+                input.value = '';
+                renderLobby();
+            } else if (players.includes(name)) {
+                // UI substitute for alert
+                input.value = '';
+                input.placeholder = "Name exists! Try another...";
+                input.classList.add('border-rose-400', 'bg-rose-50');
+                setTimeout(() => {
+                    input.placeholder = "Enter player name...";
+                    input.classList.remove('border-rose-400', 'bg-rose-50');
+                }, 2000);
+            }
+        });
+
+        window.removePlayer = (index) => {
+            players.splice(index, 1);
+            renderLobby();
+        };
+
+        // --- 6. GAME LOGIC & ANTI-REPETITION ---
+        function generateSecretWord() {
+            let availableWords = flatWordDatabase.filter(w => !usedWords.includes(w.word));
+
+            // CYCLE RESET: Don't repeat the heat until unlimited plays exhaust the list
+            if (availableWords.length === 0) {
+                console.log("Database exhausted. Resetting for unlimited continuous play.");
+                usedWords = [];
+                availableWords = [...flatWordDatabase];
+            }
+
+            const randomIndex = Math.floor(Math.random() * availableWords.length);
+            currentWordObj = availableWords[randomIndex];
+
+            // Mark as used
+            usedWords.push(currentWordObj.word);
+        }
+
+        btnStart.addEventListener('click', () => {
+            if (players.length < 3) return;
+            initRound();
+        });
+
+        function initRound() {
+            generateSecretWord();
+            imposterIndex = Math.floor(Math.random() * players.length);
+            currentPlayerIndex = 0;
+            showPassScreen();
+        }
+
+        function showPassScreen() {
+            passPlayerName.innerText = players[currentPlayerIndex];
+            setView('pass');
+        }
+
+        // --- 7. ROLE REVEAL ---
+        btnRevealRole.addEventListener('click', () => {
+            revealPlayerName.innerText = players[currentPlayerIndex];
+
+            // Reset press-and-hold state for new player
+            roleCover.classList.remove('hidden');
+            roleContent.classList.add('hidden');
+
+            if (currentPlayerIndex === imposterIndex) {
+                roleContent.innerHTML = `
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-rose-50 text-rose-600 mb-5 transform rotate-3">
+                        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    </div>
+                    <h3 class="text-3xl font-extrabold text-rose-600 mb-3 tracking-tight">You are the Imposter!</h3>
+                    
+                    <div class="relative bg-gradient-to-br from-rose-50 to-orange-50 rounded-2xl p-5 border-2 border-rose-200 mt-4 animate-pulse-slow">
+                        <div class="absolute -top-3 -right-3 bg-rose-500 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-md">Secret Clue</div>
+                        <p class="text-xs font-bold text-rose-500 uppercase tracking-widest mb-1 flex items-center justify-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Hint to blend in
+                        </p>
+                        <p class="text-2xl font-black text-rose-900 my-2">${currentWordObj.clue}</p>
+                        <p class="text-xs text-rose-600 font-medium">Others have a specific word in this category.</p>
+                    </div>
+                `;
+            } else {
+                roleContent.innerHTML = `
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-indigo-50 text-indigo-600 mb-5 transform -rotate-3">
+                        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">Standard Member</h3>
+                    <div class="bg-indigo-50 border border-indigo-100 p-6 rounded-2xl">
+                        <p class="text-xs font-bold text-indigo-500 uppercase tracking-widest mb-2">Target Word</p>
+                        <p class="text-3xl font-black text-indigo-700">${currentWordObj.word}</p>
+                    </div>
+                `;
+            }
+            setView('reveal');
+        });
+
+        // Press and Hold Mechanics
+        function showContent() {
+            roleCover.classList.add('hidden');
+            roleContent.classList.remove('hidden');
+        }
+
+        function hideContent() {
+            roleCover.classList.remove('hidden');
+            roleContent.classList.add('hidden');
+        }
+
+        // Attach listeners for both Mouse and Touch
+        roleCover.addEventListener('mousedown', showContent);
+        roleCover.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Prevents touch from emulating mouse click
+            showContent();
+        });
+
+        // We attach mouseup/touchend to the document so if the user slides their finger off the button, it still hides
+        document.addEventListener('mouseup', hideContent);
+        document.addEventListener('touchend', hideContent);
+
+        btnHideRole.addEventListener('click', () => {
+            currentPlayerIndex++;
+            if (currentPlayerIndex < players.length) {
+                showPassScreen();
+            } else {
+                startDiscussion();
+            }
+        });
+
+        // --- 8. DISCUSSION & TIMER LOGIC ---
+        function startDiscussion() {
+            // Pick a random starting player
+            const randomStarterIndex = Math.floor(Math.random() * players.length);
+            startingPlayerName.innerText = players[randomStarterIndex];
+
+            // Reset and Start Timer
+            timeRemaining = ROUND_TIME_SECONDS;
+            updateTimerUI();
+            clearInterval(timerInterval);
+
+            timerDisplay.classList.remove('timer-urgent', 'text-rose-600');
+            timerDisplay.classList.add('text-slate-800');
+
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerUI();
+
+                // Visual cue when time is low (under 30s)
+                if (timeRemaining <= 30 && timeRemaining > 0) {
+                    timerDisplay.classList.remove('text-slate-800');
+                    timerDisplay.classList.add('timer-urgent');
+                }
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    timerDisplay.innerText = "0:00";
+                    timerDisplay.classList.remove('timer-urgent');
+                    timerDisplay.classList.add('text-rose-600');
+                }
+            }, 1000);
+
+            setView('playing');
+        }
+
+        function updateTimerUI() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            timerDisplay.innerText = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // --- 9. END GAME LOGIC ---
+        btnVote.addEventListener('click', () => {
+            clearInterval(timerInterval); // Stop timer if ended early
+            endImposterName.innerText = players[imposterIndex];
+            endSecretWord.innerText = currentWordObj.word;
+            setView('end');
+        });
+
+        btnPlayAgain.addEventListener('click', () => {
+            initRound();
+        });
+
+        btnBackToLobby.addEventListener('click', () => {
+            setView('lobby');
+            renderLobby();
+        });
+
+        // Initialize App
+        setView('lobby');
+        renderLobby();
+
+    </script>
+</body>
+
+</html>
